@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>💰 App Tính Nợ Trọ</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    .box { border: 1px solid #ccc; padding: 15px; margin-bottom: 20px; border-radius: 8px; }
+    button { margin-top: 10px; }
+    li { margin: 5px 0; }
+  </style>
+</head>
+<body>
+  <h1>💰 App Tính Nợ Trọ</h1>
+
+  <div class="box">
+    <h3>Thêm chi tiêu</h3>
+    <label>Người trả:</label>
+    <select id="payer">
+      <option value="Cầm">Cầm</option>
+      <option value="Long">Long</option>
+      <option value="Hoàn">Hoàn</option>
+      <option value="Huyên">Huyên</option>
+    </select><br>
+
+    <label>Số tiền:</label>
+    <input type="number" id="amount"><br>
+
+    <label>Người hưởng:</label><br>
+    <label><input type="checkbox" value="Cầm"> Cầm</label>
+    <label><input type="checkbox" value="Long"> Long</label>
+    <label><input type="checkbox" value="Hoàn"> Hoàn</label>
+    <label><input type="checkbox" value="Huyên"> Huyên</label><br>
+
+    <label>Ghi chú:</label>
+    <input type="text" id="note"><br>
+
+    <button onclick="addExpense()">➕ Thêm</button>
+  </div>
+
+  <div class="box">
+    <h3>Danh sách chi tiêu</h3>
+    <ul id="list"></ul>
+  </div>
+
+  <div class="box">
+    <h3>Kết quả</h3>
+    <button onclick="settle()">💳 Kết toán</button>
+    <pre id="result"></pre>
+  </div>
+
+<script>
+async function loadExpenses() {
+  let res = await fetch("/expenses");
+  let data = await res.json();
+  let list = document.getElementById("list");
+  list.innerHTML = "";
+  data.forEach(e => {
+    let li = document.createElement("li");
+    li.textContent = `${e.payer} trả ${e.amount} cho ${e.participants.join(", ")} - ${e.note}`;
+    list.appendChild(li);
+  });
+}
+
+async function addExpense() {
+  let payer = document.getElementById("payer").value;
+  let amount = document.getElementById("amount").value;
+  let note = document.getElementById("note").value || "(không ghi chú)";
+  let participants = Array.from(document.querySelectorAll("input[type=checkbox]:checked")).map(c => c.value);
+
+  if (!payer || !amount || participants.length === 0) {
+    alert("❌ Chọn người trả, số tiền, người hưởng!");
+    return;
+  }
+
+  await fetch("/expenses", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ payer, amount: parseFloat(amount), participants, note })
+  });
+
+  document.getElementById("amount").value = "";
+  document.getElementById("note").value = "";
+  document.querySelectorAll("input[type=checkbox]").forEach(c => c.checked = false);
+  loadExpenses();
+}
+
+async function settle() {
+  let res = await fetch("/settle");
+  let data = await res.json();
+  document.getElementById("result").textContent = data.join("\n");
+}
+
+loadExpenses();
+</script>
+</body>
+</html>
